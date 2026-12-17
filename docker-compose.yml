@@ -1,0 +1,163 @@
+# Indexer-in-a-Box: Solana Substreams SQL sink + GraphQL + REST + signed checkpoints.
+# DSN scheme must be postgres:// or psql://. postgresql:// is rejected by the sink.
+# There is no `run` subcommand: `substreams sink postgres <spkg>` is the sink.
+
+name: horizon-sink
+
+x-sink-env: &sink-env
+  SUBSTREAMS_SINK_DSN: postgres://${POSTGRES_USER:-substreams}:${POSTGRES_PASSWORD:-substreams}@postgres:5432/${POSTGRES_DB:-substreams}?sslmode=disable
+  SUBSTREAMS_API_KEY: ${SUBSTREAMS_API_KEY:-}
+  SUBSTREAMS_API_TOKEN: ${SUBSTREAMS_API_TOKEN:-}
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-substreams}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-substreams}
+      POSTGRES_DB: ${POSTGRES_DB:-substreams}
+      QUERY_READER_PASSWORD: ${QUERY_READER_PASSWORD:-reader}
+      AUTHENTICATOR_PASSWORD: ${AUTHENTICATOR_PASSWORD:-authenticator}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-substreams} -d ${POSTGRES_DB:-substreams}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  sink-setup:
+    image: ghcr.io/streamingfast/substreams:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *sink-env
+    # Image ENTRYPOINT is /app/substreams. `setup` applies schema.sql from the
+    # package and creates cursors + substreams_history. Idempotent.
+    command:
+      - sink
+      - postgres
+      - setup
+      - ${SOLANA_SPKG:-https://spkg.io/PaulieB14/jupiter-dex-substreams-v1.0.0.spkg}
+    restart: "no"
+
+  # PostGraphile's built-in GraphQL type is named Cursor, so the sink's
+  # `cursors` table has to be omitted or schema build fails. The same step
+  # hides cursors and substreams_history from the read-only role. The signer
+  # still reads them as the table owner.
+  api-prep:
+    image: postgres:16
+    depends_on:
+      sink-setup:
+        condition: service_completed_successfully
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-substreams}
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-substreams}
+      PGDATABASE: ${POSTGRES_DB:-substreams}
+    entrypoint: ["bash", "-ec"]
+    command:
+      - |
+        psql -v ON_ERROR_STOP=1 <<'SQL'
+        DO $$
+        BEGIN
+          IF to_regclass('public.cursors') IS NOT NULL THEN
+            COMMENT ON TABLE public.cursors IS E'@omit';
+            REVOKE SELECT ON TABLE public.cursors FROM query_reader;
+          END IF;
+          IF to_regclass('public.substreams_history') IS NOT NULL THEN
+            COMMENT ON TABLE public.substreams_history IS E'@omit';
+            REVOKE SELECT ON TABLE public.substreams_history FROM query_reader;
+          END IF;
+        END $$;
+        SQL
+    restart: "no"
+
+  sink:
+    image: ghcr.io/streamingfast/substreams:latest
+    depends_on:
+      sink-setup:
+        condition: service_completed_successfully
+    environment:
+      <<: *sink-env
+    command:
+      - sink
+      - postgres
+      - ${SOLANA_SPKG:-https://spkg.io/PaulieB14/jupiter-dex-substreams-v1.0.0.spkg}
+      - -s
+      - ${START_SLOT:--500}
+      - -e
+      - ${SOLANA_ENDPOINT:-mainnet.sol.streamingfast.io:443}
+      - --final-blocks-only
+      - --batch-block-flush-interval
+      - ${BATCH_BLOCK_FLUSH_INTERVAL:-50}
+    restart: unless-stopped
+
+  graphql:
+    image: graphile/postgraphile:4.14.1
+    depends_on:
+      api-prep:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    command:
+      - --connection
+      - postgres://query_reader:${QUERY_READER_PASSWORD:-reader}@postgres:5432/${POSTGRES_DB:-substreams}?sslmode=disable
+      - --schema
+      - public
+      - --enhance-graphiql
+      - --disable-default-mutations
+      - --retry-on-init-fail
+      - --no-ignore-rbac
+      - --cors
+    ports:
+      - "${GRAPHQL_PORT:-5000}:5000"
+    restart: unless-stopped
+
+  rest:
+    image: postgrest/postgrest:v12.2.12
+    depends_on:
+      api-prep:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD:-authenticator}@postgres:5432/${POSTGRES_DB:-substreams}?sslmode=disable
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: query_reader
+      PGRST_OPENAPI_SERVER_PROXY_URI: http://localhost:${REST_PORT:-3000}
+      PGRST_DB_EXTRA_SEARCH_PATH: public
+    ports:
+      - "${REST_PORT:-3000}:3000"
+    restart: unless-stopped
+
+  checkpoint-signer:
+    build: ./checkpoint-signer
+    depends_on:
+      sink-setup:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-substreams}:${POSTGRES_PASSWORD:-substreams}@postgres:5432/${POSTGRES_DB:-substreams}?sslmode=disable
+      STORAGE_CAP_MB: ${STORAGE_CAP_MB:-1024}
+      STORAGE_WARN_RATIO: ${STORAGE_WARN_RATIO:-0.8}
+      CHECKPOINT_SIGNING_KEY: ${CHECKPOINT_SIGNING_KEY:-}
+      CHECKPOINT_POLL_MS: ${CHECKPOINT_POLL_MS:-5000}
+      PORT: 8080
+      EXPECTED_MODULE_HASH: ${EXPECTED_MODULE_HASH:-f42faf3520cf43c08ff5b9cddd1a04daee60b4b2}
+      FINALITY_MODE: final-blocks-only
+    ports:
+      - "${CHECKPOINT_PORT:-8080}:8080"
+    volumes:
+      - signer-keys:/data
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  signer-keys:

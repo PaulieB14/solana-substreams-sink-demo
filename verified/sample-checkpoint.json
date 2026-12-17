@@ -1,0 +1,29 @@
+{
+  "block_num": "390000010",
+  "block_id": "So1anaBlockIdExample",
+  "slot": 390000010,
+  "module_hash": "f42faf3520cf43c08ff5b9cddd1a04daee60b4b2",
+  "expected_module_hash": "f42faf3520cf43c08ff5b9cddd1a04daee60b4b2",
+  "module_hash_match": true,
+  "finality_mode": "final-blocks-only",
+  "table_digests": {
+    "candles": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "daily_stats": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "hourly_stats": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jupiter_swaps": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "program_stats": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "protocol_metrics": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stock_daily_volume": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "token_pairs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "token_stats": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trader_stats": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "canonical_payload": "block_num:390000010\nblock_id:So1anaBlockIdExample\nmodule_hash:f42faf3520cf43c08ff5b9cddd1a04daee60b4b2\ntable:candles:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ntable:daily_stats:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ntable:hourly_stats:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ntable:jupiter_swaps:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ntable:program_stats:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ntable:protocol_metrics:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ntable:stock_daily_volume:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ntable:token_pairs:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ntable:token_stats:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\ntable:trader_stats:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n",
+  "checkpoint_sha256": "9e11ff7e28de3fb552a9ddc9923168020d0fbbcdf2f59e76a107cdef94b65a99",
+  "signature": "/z3jKWskYuoLY2lTI+tvg9wODml1KhP6IDOx1Ryc7RUU50NLJlHxkT8aYmf9h1j12dDXWnIsXZv1iA4VnsplDw==",
+  "public_key": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\n-----END PUBLIC KEY-----\n",
+  "algorithm": "Ed25519",
+  "demo_signing_seed_hex": "0707070707070707070707070707070707070707070707070707070707070707",
+  "note": "Illustrative empty-table checkpoint. Not a mainnet cursor. demo_signing_seed_hex is a public demo key, 0x07 repeated."
+}

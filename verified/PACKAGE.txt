@@ -1,0 +1,50 @@
+package: jupiter-dex-substreams
+version: v1.0.0
+registry: https://substreams.dev/packages/jupiter-dex-substreams/v1.0.0
+package_ref: jupiter-dex-substreams@v1.0.0
+spkg_url: https://spkg.io/PaulieB14/jupiter-dex-substreams-v1.0.0.spkg
+sha256: 638c28a347ee99215b9ba45750dbf9fa42ac6b3dc017d82c52576716deb7e462
+bytes: 1819129
+
+Inspected with substreams CLI v1.28.0 (`substreams info` on the downloaded bytes).
+The same URL was resolved by `substreams info jupiter-dex-substreams@v1.0.0`.
+
+network: solana
+endpoint: not embedded in the package; this demo passes mainnet.sol.streamingfast.io:443
+sink_module: db_out
+sink_output: proto:sf.substreams.sink.database.v1.DatabaseChanges
+sink_type: sf.substreams.sink.sql.v1.Service
+engine: postgres (Service.engine enum value 1; 0=unset, 2=clickhouse)
+db_out_initial_block: 31310775
+db_out_module_hash: f42faf3520cf43c08ff5b9cddd1a04daee60b4b2
+mode: Database Changes (CDC). The Postgres cursor table is `cursors`, not `_cursor_`.
+
+embedded schema:
+  bytes: 13077
+  md5: 44149e4577018ad3a1b3f1c82e8069c2
+  file: verified/schema.sql
+  (byte-for-byte copy of the schema string embedded in the .spkg)
+
+cursors DDL, from substreams v1.28.0 sink/sql/db_changes/db/dialect_postgres.go
+(`GetCreateCursorQuery`):
+
+  id         text not null primary key   -- module hash
+  cursor     text
+  block_num  bigint
+  block_id   text
+
+`id` is the db_out module hash. `block_num` / `block_id` are the Solana slot
+and block id of the last flushed cursor.
+
+Domain tables created by `substreams sink postgres setup` from this schema:
+  jupiter_swaps, candles, token_pairs, token_stats, trader_stats,
+  daily_stats, hourly_stats, program_stats, protocol_metrics, stock_daily_volume
+
+Views (not hashed by the checkpoint signer; several call NOW()):
+  latest_prices, top_tokens_24h, top_pairs, top_traders, daily_volume_trend,
+  hourly_volume_24h, program_distribution, candles_5m_24h, candles_1h_7d,
+  candles_1d_30d
+
+The sink also creates `substreams_history` for reversible-segment undo.
+This demo runs the sink with `--final-blocks-only`, so flushed cursors are
+finalized slots.
