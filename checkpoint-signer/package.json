@@ -1,0 +1,17 @@
+{
+  "name": "checkpoint-signer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Signs finalized Substreams SQL sink checkpoints for the Horizon indexer demo.",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.js"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
